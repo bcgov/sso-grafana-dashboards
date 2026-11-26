@@ -142,6 +142,85 @@
             "version": "13.0.1"
           }
         }
+      },
+      "panel-3": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "P3CB0B6E112107F8F"
+                      },
+                      "group": "trino-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "format": 1,
+                        "rawSQL": "WITH events AS (\n  SELECT\n    json_extract_scalar(message, '$.message') AS log_line,\n    timestamp\n  FROM logbeast.db.hive  -- substitute TRINO_LIVE_SCHEMA / TRINO_RETENTION_SCHEMA table(s), UNION ALL as needed\n  WHERE ELEMENT_AT(container.labels, 'namespace') = 'eb75ad-dev'  -- or e4ca1d-test / eb75ad-prod, per env\n    AND container.name = 'sso-keycloak'\n    AND message LIKE '%type=LOGIN,%'\n    AND message LIKE '%redirect_uri=%'\n    AND timestamp \u003e= from_iso8601_timestamp('2026-11-01T00:00:00.000Z')\n    AND timestamp \u003c  from_iso8601_timestamp('2026-11-26T00:00:00.000Z')\n),\nparsed AS (\n  SELECT\n    timestamp,\n    regexp_extract(log_line, 'clientId=([^,]*),', 1)      AS client_id,\n    regexp_extract(log_line, 'redirect_uri=([^,]*)', 1)   AS redirect_uri\n  FROM events\n)\nSELECT\n  client_id,\n  redirect_uri,\n  count(*)              AS occurrences,\n  min(timestamp)         AS first_seen,\n  max(timestamp)         AS last_seen\nFROM parsed\nWHERE redirect_uri \u003c\u003e ''\n  AND regexp_like(\n        redirect_uri,\n        '(?i)[?\u0026](iss|code|state|session_state|error|error_description|error_uri|access_token|id_token|expires_in|token_type|scope)='\n      )\nGROUP BY client_id, redirect_uri, timestamp\nORDER BY timestamp ASC;"
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "",
+          "id": 3,
+          "links": [],
+          "title": "Users with OIDC params in redirect uri",
+          "vizConfig": {
+            "group": "table",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "align": "auto",
+                    "cellOptions": {
+                      "type": "auto"
+                    },
+                    "footer": {
+                      "reducers": []
+                    },
+                    "inspect": false
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "red",
+                        "value": 80
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "cellHeight": "sm",
+                "showHeader": true
+              }
+            },
+            "version": "13.0.1"
+          }
+        }
       }
     },
     "layout": {
@@ -172,6 +251,19 @@
               "width": 24,
               "x": 0,
               "y": 4
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-3"
+              },
+              "height": 8,
+              "width": 12,
+              "x": 0,
+              "y": 15
             }
           }
         ]
