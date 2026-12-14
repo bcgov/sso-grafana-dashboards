@@ -52,7 +52,7 @@
                         "editorMode": "code",
                         "format": "table",
                         "rawQuery": true,
-                        "rawSql": "SELECT\n    r.name AS realm_name,\n    COUNT(DISTINCT g.id) AS groups_with_members,\n    COUNT(DISTINCT ugm.user_id) AS unique_users_across_groups\nFROM realm r\nJOIN keycloak_group g\n    ON g.realm_id = r.id\nJOIN user_group_membership ugm\n    ON ugm.group_id = g.id\nGROUP BY r.id, r.name\nORDER BY r.name;",
+                        "rawSql": "SELECT\n    r.name AS realm_name,\n    COUNT(DISTINCT g.id) AS groups_with_members,\n    COUNT(DISTINCT ugm.user_id) AS unique_users_across_groups\nFROM realm r\nJOIN keycloak_group g\n    ON g.realm_id = r.id\nJOIN user_group_membership ugm\n    ON ugm.group_id = g.id\nWHERE r.name not in ('idir','azureidir','standard','bceidbasic','bceidboth','bceidbusiness','otp','bcgovidir','digitalcredential')\nGROUP BY r.id, r.name\nORDER BY r.name;",
                         "sql": {
                           "columns": [
                             {
